@@ -1,8 +1,10 @@
 package finder
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/robsonalvesdevbr/recursive-git-pull/pkg/types"
 )
@@ -13,7 +15,14 @@ func FindRepositories(rootPath string, includePatterns, excludePatterns []string
 
 	err := filepath.Walk(rootPath, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
-			return err
+			// Check if it's a permission denied error
+			if strings.Contains(err.Error(), "permission denied") {
+				fmt.Fprintf(os.Stderr, "⚠️  Skipping directory due to permission denied: %s\n", path)
+				return filepath.SkipDir
+			}
+			// For other errors, continue but log them
+			fmt.Fprintf(os.Stderr, "⚠️  Warning accessing %s: %v\n", path, err)
+			return filepath.SkipDir
 		}
 
 		// Skip if not a directory
